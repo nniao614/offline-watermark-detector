@@ -1,0 +1,220 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'">
+<title>明水印检测 3.8 · 离线版</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#19283e;font:14px/1.65 system-ui,"Microsoft YaHei",sans-serif}header,nav,.row,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{background:white;border-bottom:1px solid #dee4ed;padding:16px 5%;font-weight:650;font-size:19px}small,p,footer{font-size:13px;color:#63748a}p{margin:8px 0}b{font-weight:600}button,select,input{font:inherit;color:inherit;background:white;border:1px solid #d6deea;border-radius:8px;padding:7px 12px;cursor:pointer}button:hover,select:hover{border-color:#3467e8;color:#2557ce}button:disabled{opacity:.45;cursor:default}.primary{background:#2359db;color:white!important;border-color:#2359db;padding:10px 23px;font-weight:600}.primary:hover{background:#1849c2}.end{margin-left:auto}.badge{color:#117566;background:#e9f8f3;padding:4px 12px;font-size:13px;border-radius:20px}main{width:min(94%,1480px);margin:28px auto;display:grid;grid-template-columns:minmax(0,1fr) 305px;gap:20px;align-items:start}article,aside{border:1px solid #dfe5ee;border-radius:16px;background:white;overflow:hidden;box-shadow:0 3px 9px #21345704}nav,footer{padding:14px 19px}section{padding:20px;border-bottom:1px solid #e6ebf2}section:last-child{border:0}h3{font-size:15px;margin:0 0 14px}h2{font-size:22px;margin:18px 0 4px}#stage{height:clamp(430px,63vh,920px);overflow:auto;background:#f8faff radial-gradient(#dfe6f1 .85px,transparent 1px) 0 0/17px 17px;display:flex;border-block:1px solid #e5ebf3}#empty{margin:auto;text-align:center;padding:45px 12px;width:86%;background:#ffffffde;border:2px dashed #c6d6f1;border-radius:18px}#empty p{margin-bottom:22px}#screen{margin:auto;cursor:crosshair;touch-action:none}#detail{width:100%;margin:10px 0;image-rendering:auto}input[type=range]{width:100%;accent-color:#2359db;padding:0;margin:12px 0}input[type=color]{padding:2px;width:31px;height:28px}#status{color:#2055c9;font-size:17px;font-weight:650}#name{max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.link{padding:6px;color:#2258ce;border-color:transparent}#hits{max-height:148px;overflow:auto}#hits button{display:block;width:100%;margin:4px 0;text-align:left;font-size:13px}#hits .active{background:#edf3ff;color:#2055c9;border-color:#adc6fa}output{font-variant-numeric:tabular-nums;color:#2359db}svg{vertical-align:middle}#hint{padding:0 18px 12px}body.over #stage{outline:3px solid #2359db;outline-offset:-4px}@media(max-width:880px){main{grid-template-columns:100%}#stage{height:460px}nav{gap:5px}button,select{padding:6px}}
+#stage{height:clamp(290px,43vh,660px)}#audit{padding:14px 20px;border-bottom:1px solid #e5ebf3;background:#f8fbff}#readout{font:600 clamp(16px,1.5vw,24px)/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap;color:#142e59;margin:6px 0}#evidence{width:100%;display:block;border-radius:6px;margin:8px 0}summary{cursor:pointer;padding:9px 18px;color:#46628c}aside summary{padding:0}main{margin:16px auto}header{padding-block:10px}#empty{padding:16px 6px}#empty h2{margin-top:4px}#empty p{margin-bottom:10px}#method{font-size:13px;color:#117566}#hits{margin-top:10px}#refName{overflow-wrap:anywhere}#stage:has(#empty:not([hidden])){height:clamp(385px,62vh,760px)}</style>
+<header><svg width="33" height="33" viewBox="0 0 32 32"><rect width="32" height="32" fill="#2359db" rx="9"/><path stroke="white" stroke-width="2" fill="none" d="M7 13V8H12M20 8H25V13M7 19V24H12M20 24H25V19M6 16H26"/></svg>明水印检测<span class="end badge">●　离线运行　V3.8</span></header>
+<main><article><nav><select id="mode" aria-label="图像视图"><option>水印增强</option><option>原图</option><option>JPEG 色差筛选</option><option>局部亮度</option><option>红绿差 R−G</option><option>蓝绿差 B−G</option></select><button id="compare" disabled>按住看原图</button><select class="end" id="zoom" aria-label="缩放"><option value="0">适应窗口</option><option value="1">100%</option><option value="2">200%</option><option value="4">400%</option></select><button id="save" disabled>导出 PNG</button></nav>
+<div id="stage"><div id="empty"><svg viewBox="0 0 92 78" width="92"><rect x="6" y="6" width="80" height="64" rx="16" fill="#eaf1ff" transform="rotate(-8 46 38)"/><g stroke="#3265df" stroke-width="3" fill="white"><rect x="19" y="15" width="54" height="44" rx="7"/><path d="M20 50L34 36L44 46L56 32L72 48"/><circle cx="36" cy="27" r="4"/><circle cx="70" cy="56" r="14" fill="#3265df"/><path d="M70 63V49M64 55L70 49L76 55" stroke="white"/></g></svg>
+<h2>拖入截图开始检测</h2><p>支持 PNG、JPEG、WebP，也可按 Ctrl / ⌘ + V 粘贴</p><button class="primary" id="pick">选择截图</button>　<button id="demo" class="link">试用示例图 →</button></div><canvas id="screen" hidden></canvas></div>
+<div id="audit" hidden><div class="row"><b>水印内容</b><span id="method"></span><button class="end" id="copyText">复制文字</button><button id="saveEvidence">保存水印图</button></div><div id="readout" role="status"></div><canvas id="evidence"></canvas><small id="check"></small></div><footer><span id="name">图片仅在本机处理，原文件保持不变</span><button id="change" class="end link" hidden>更换截图</button><button id="clear" hidden>清空</button></footer>
+<details id="review"><summary>查看单处原始增强图与手动选区</summary><div id="hint" hidden><small>沿文字中心从左向右拖一条线，可旋正放大。切换视图后可对照同一位置。</small><canvas id="detail" hidden></canvas><div class="row"><span id="info"></span><button class="end" id="crop" hidden>保存局部 PNG</button></div></div></details></article>
+<aside><section><h3>检测结果</h3><div id="status" role="status">等待导入截图</div><p id="reason">优先使用未经缩放、压缩的原始截图。</p><details><summary>复核候选区域</summary><div id="hits"></div></details></section>
+<section><h3>基准水印参数</h3><p class="row">透明度<b class="end">96%</b></p><p class="row">水印色值<b class="end">#9B9B9B</b></p><p class="row"><label for="tilt">弱信号倾角（右上为正）</label><input class="end" type="number" min="-80" max="80" step="0.1" id="tilt" value="30" style="width:66px;padding:5px;border:1px solid #bccadb;border-radius:5px"></p><small>自动识别无结果时，按此角度检查重复笔画。修改后点击重新检测。</small><br><button id="run" class="primary" style="width:100%" disabled>重新检测</button></section>
+<section><h3>双图对比</h3><p>可选。导入同尺寸、同位置、无水印的底图，扣除背景。画面变化可能产生误报。</p><input id="refFile" type="file" hidden accept="image/png,image/jpeg,image/webp"><button id="ref" disabled>选择无水印底图</button><button class="link" id="removeRef" hidden>移除</button><p id="refName"></p></section>
+<section><h3>如何核对结果</h3><p>纯色界面先看「水印增强」。照片或壁纸可切到「JPEG 色差筛选」，观察白点是否组成重复文字。</p><p>边框、图标和压缩噪声可能误报。请核对实际字形，未检出也不能排除水印。</p></section></aside></main>
+<input id="file" type="file" hidden accept="image/png,image/jpeg,image/webp">
+<script>{{detector}}</script><script type="text/plain" id="engine">{{engine}}</script><!-- Tesseract.js-core and eng/chi_sim.traineddata, Apache 2.0
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "{}"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright {yyyy} {name of copyright owner}
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+--></html>
