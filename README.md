@@ -2,6 +2,22 @@
 
 本地检测截图中的浅色文字水印，旋正、对齐重复笔画，并用中英文 OCR 尝试读取内容。可保存增强图，支持手动复核和无水印底图对比。程序不需要在线 OCR 服务。
 
+## 实验分支 · 3.9 ML
+
+使用 [本机模型版](ml/README.md) 请运行以下命令。首次配置需要联网下载并校验模型，之后可离线识别。
+
+```sh
+python -m pip install -r ml/requirements.txt
+python ml/prepare.py
+python ml/app.py
+```
+
+此入口采用 RapidOCR 的 PP-OCRv4 识别模型，提供逐字概率、低置信字符掩码与分割图。[回归结果与限制](ml/RESULTS.md)
+
+## 稳定版 3.8
+
+下方安装包、单文件 HTML 和原有构建流程仍使用 3.8 的 Tesseract 引擎。
+
 [下载 Windows x64 安装包](https://github.com/nniao614/offline-watermark-detector/releases/latest/download/WatermarkDetector-3.8.0-win-x64-Setup.exe) · [下载单文件网页版](https://github.com/nniao614/offline-watermark-detector/releases/latest/download/WatermarkDetector-3.8.0.html) · [版本与校验值](https://github.com/nniao614/offline-watermark-detector/releases)
 
 ## 使用
