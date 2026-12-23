@@ -1,48 +1,43 @@
-name: Build Windows installer and publish draft
+name: Publish verified Windows installer
 on:
   workflow_dispatch:
     inputs:
-      tag:
-        description: Existing version tag with a matching draft release
+      run_id:
+        description: Successful Windows verification run on the exact main commit
         required: true
-        default: v3.8.0
 permissions:
+  actions: read
   contents: write
 concurrency:
   group: publish-windows
 jobs:
-  package:
+  publish:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      TAG: ${{ inputs.tag }}
+      RUN_ID: ${{ inputs.run_id }}
       GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Check out public version tag and build
-        shell: bash
+      - name: Require exact verified commit and matching draft
         run: |
           set -euo pipefail
-          [[ "$TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]
-          git init -q
-          git fetch --depth=1 "https://github.com/$GH_REPO.git" "refs/tags/$TAG"
-          git checkout --detach FETCH_HEAD
-          test "v$(python3 -c 'import json;print(json.load(open("desktop/package.json"))["version"])')" = "$TAG"
-          sudo apt-get update -qq
-          sudo apt-get install -y nsis
-          curl -fLsS --retry 3 -o electron.zip https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip
-          python3 build.py --electron electron.zip
-          cd dist
-          sha256sum *.exe *.html > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-      - name: Publish only to the matching draft
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID" | jq -e --arg sha "$GITHUB_SHA" --arg repo "$GH_REPO" '
+            .head_sha==$sha and .conclusion=="success" and .path==".github/workflows/windows.yml" and .head_repository.full_name==$repo'
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/v3.9.0" --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh release view v3.9.0 --json isDraft --jq .isDraft)" = true
+      - name: Promote tested artifact without rebuilding
         run: |
           set -euo pipefail
-          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
-          cd dist
-          gh release upload "$TAG" *.exe *.html SHA256SUMS.txt --clobber
-          gh release view "$TAG" --json assets --jq '.assets[] | [.name,.size,.digest]'
-          gh release edit "$TAG" --draft=false --latest
+          gh run download "$RUN_ID" --name windows-verified
+          files=(WatermarkDetector-3.9.0-win-x64-Setup.exe WatermarkDetector-3.8.0.html)
+          for f in "${files[@]}"; do test -s "$f" && test ! -L "$f" || exit 1; done
+          sha256sum "${files[@]}" | sort > actual
+          tr -d '\r' < SHA256SUMS.txt | sort | diff - actual
+          gh release upload v3.9.0 "${files[@]}" SHA256SUMS.txt --clobber
+          for f in "${files[@]}" SHA256SUMS.txt; do
+            test "sha256:$(sha256sum "$f" | cut -d' ' -f1)" = "$(gh release view v3.9.0 --json assets | jq -r --arg file "$f" '.assets[]|select(.name==$file)|.digest')"
+          done
+          gh release edit v3.9.0 --draft=false --latest

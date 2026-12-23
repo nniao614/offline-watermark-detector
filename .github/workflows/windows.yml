@@ -28,14 +28,19 @@ jobs:
           $env:MAKENSIS = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (!(Test-Path $env:MAKENSIS)) { choco install nsis -y --no-progress }
           python build.py --electron electron.zip --engine dist/engine
-      - name: Silent install, two desktop inference runs and uninstall
+      - name: Upgrade from 3.8, two desktop inference runs and uninstall
         run: |
           $dir = "$env:LOCALAPPDATA\Programs\WatermarkDetector"
           function Invoke-Checked($file, $flags) {
             $p = Start-Process -FilePath $file -ArgumentList $flags -PassThru
             if (!$p.WaitForExit(210000) -or $p.ExitCode -ne 0) { throw "$file failed $($p.ExitCode)" }
           }
+          curl.exe -fLsS --retry 3 -o previous.exe https://github.com/nniao614/offline-watermark-detector/releases/download/v3.8.0/WatermarkDetector-3.8.0-win-x64-Setup.exe
+          if ((Get-FileHash previous.exe).Hash -ne 'a7ecb40a6775e3b3ff741f591ec07052e673686d320a30f1edd1c9c6e5e20196') { throw 'Previous installer mismatch' }
+          Invoke-Checked (Resolve-Path previous.exe).Path '/S'
+          if (!(Test-Path "$dir\resources\app\index.html")) { throw '3.8 missing' }
           Invoke-Checked (Resolve-Path dist/*Setup.exe).Path '/S'
+          if (Test-Path "$dir\resources\app\index.html") { throw 'Legacy UI was not removed' }
           1..2 | ForEach-Object {
             Invoke-Checked "$dir\WatermarkDetector.exe" '--smoke-test'
             Start-Sleep 2

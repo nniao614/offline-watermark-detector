@@ -3,6 +3,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import os
 
 root = Path(__file__).resolve().parents[1]
 out = root / 'dist/engine'
@@ -13,6 +14,13 @@ out.mkdir(parents=True)
 for pattern in ['python.exe', 'python*.dll', 'vcruntime*.dll', 'LICENSE.txt']:
     for f in home.glob(pattern):
         shutil.copy2(f, out)
+# Supply the x64 C++ runtime beside Python for PCs without Visual Studio.
+vs = Path(os.environ['ProgramFiles'])/'Microsoft Visual Studio/2022'
+crt = sorted(vs.glob('*/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT'))
+if not crt:
+    raise RuntimeError('Visual C++ x64 redistributable files unavailable')
+for f in crt[-1].glob('*.dll'):
+    shutil.copy2(f,out)
 skip = shutil.ignore_patterns('__pycache__', 'site-packages', 'test', 'idlelib', 'ensurepip', 'tkinter')
 for name in ('DLLs', 'Lib'):
     shutil.copytree(home/name, out/name, ignore=skip)

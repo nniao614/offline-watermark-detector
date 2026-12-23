@@ -35,7 +35,7 @@ function start(){
 }
 async function openWindow(url){
  const ses=session.fromPartition('audit')
- ses.setProxy && await ses.setProxy({mode:'direct'})
+ await ses.setProxy({mode:'direct'})
  ses.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},
   (req,done)=>done({cancel:req.url!==url}))
  ses.setPermissionRequestHandler((_,permission,done)=>done(permission==='clipboard-sanitized-write'))

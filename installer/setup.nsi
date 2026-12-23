@@ -30,6 +30,7 @@ Section
  SetShellVarContext current
  SetOutPath "$INSTDIR"
  File /r "app/*"
+ Delete "$INSTDIR\resources\app\index.html"
  Delete "$INSTDIR\Detector.html"
  WriteUninstaller "$INSTDIR\Uninstall.exe"
  CreateShortCut "$DESKTOP\明水印检测.lnk" "$INSTDIR\WatermarkDetector.exe"
