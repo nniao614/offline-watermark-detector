@@ -30,7 +30,7 @@ def page():
     return target
 
 
-def windows(archive, html):
+def windows(archive, engine):
     if hashlib.sha256(archive.read_bytes()).hexdigest() != ELECTRON_SHA256:
         raise ValueError('Expected the official electron-v45.8.2-win32-x64.zip')
     with tempfile.TemporaryDirectory(dir=ROOT) as folder:
@@ -47,7 +47,10 @@ def windows(archive, html):
         for name in ['LICENSE', 'THIRD_PARTY.md', 'vendor/Apache-2.0.txt']:
             (code / name).parent.mkdir(exist_ok=True)
             shutil.copyfile(ROOT / name, code / name)
-        shutil.copyfile(html, code / 'index.html')
+        for item in ('python.exe','ml/models/tuned.onnx','ml/models/unet.pt','ml/models/fbcnn_gray.pth','ml/app.py','src/ml.js'):
+            if not (engine / item).is_file():
+                raise ValueError('Incomplete Windows runtime: '+item)
+        shutil.copytree(engine, app / 'resources/engine')
         lines = []
         for p in sorted(app.rglob('*'), key=lambda f: (-len(f.parts), str(f))):
             path = str(p.relative_to(app)).replace('/', chr(92))
@@ -63,7 +66,7 @@ def verify_payload(app):
     """Match the decompressed NSIS zlib blocks against every staged file."""
     import struct
     import zlib
-    exe = (DIST / 'WatermarkDetector-3.8.0-win-x64-Setup.exe').read_bytes()
+    exe = (DIST / 'WatermarkDetector-3.9.0-win-x64-Setup.exe').read_bytes()
     pos = exe.index(bytes.fromhex('efbeadde') + b'NullsoftInst') + 24
     pending = {hashlib.sha256(p.read_bytes()).digest(): p for p in app.rglob('*') if p.is_file()}
     while pos < len(exe)-4:
@@ -82,7 +85,10 @@ def verify_payload(app):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--electron', type=Path, help='official Windows x64 Electron zip')
+    parser.add_argument('--engine', type=Path)
     args = parser.parse_args()
     html = page()
     if args.electron:
-        windows(args.electron, html)
+        if not args.engine:
+            parser.error('--engine is required for the ML installer')
+        windows(args.electron, args.engine)

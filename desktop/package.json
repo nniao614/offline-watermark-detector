@@ -1,7 +1,7 @@
 {
   "name": "watermark-detector",
   "productName": "明水印检测",
-  "version": "3.8.0",
+  "version": "3.9.0",
   "license": "MIT",
   "main": "main.js"
 }

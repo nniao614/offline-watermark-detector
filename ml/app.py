@@ -12,7 +12,7 @@ def page():
     return (html+(src/'ml-panel.html').read_text(encoding='utf8')+'<script>'+script+
             (src/'ml.js').read_text(encoding='utf8')+'</script></html>').encode()
 
-def serve(port=0,launch=False):
+def serve(port=0,launch=False,watch=False):
     model=Pipeline();lock=threading.Lock()
     token='/'+secrets.token_urlsafe(30)
     class Local(BaseHTTPRequestHandler):
@@ -43,9 +43,17 @@ def serve(port=0,launch=False):
     host='127.0.0.1:'+str(http.server_port);origin='http://'+host
     print(origin+token,flush=True)
     if launch:webbrowser.open(origin+token)
+    if watch:
+        import sys
+        def on_parent_exit():
+            sys.stdin.buffer.read()
+            http.shutdown()
+        threading.Thread(target=on_parent_exit,daemon=True).start()
     http.serve_forever()
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--no-open',action='store_true')
-    serve(launch=not parser.parse_args().no_open)
+    parser.add_argument('--watch-stdin',action='store_true')
+    args=parser.parse_args()
+    serve(launch=not args.no_open,watch=args.watch_stdin)

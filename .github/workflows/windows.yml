@@ -1,0 +1,56 @@
+name: Verify Windows ML installer
+on:
+  push:
+    branches: ['feature/v3.9-ctc-segmentation']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare verified models and CPU engine
+        run: |
+          python -m pip install numpy==2.2.6 onnx==1.18.0
+          if ($LASTEXITCODE) { exit 1 }
+          python ml/prepare.py
+          if ($LASTEXITCODE) { exit 1 }
+          python installer/runtime.py
+      - name: Build and verify NSIS payload
+        run: |
+          curl.exe -fLsS --retry 3 -o electron.zip https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip
+          if ($LASTEXITCODE) { exit 1 }
+          $env:MAKENSIS = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path $env:MAKENSIS)) { choco install nsis -y --no-progress }
+          python build.py --electron electron.zip --engine dist/engine
+      - name: Silent install, two desktop inference runs and uninstall
+        run: |
+          $dir = "$env:LOCALAPPDATA\Programs\WatermarkDetector"
+          function Invoke-Checked($file, $flags) {
+            $p = Start-Process -FilePath $file -ArgumentList $flags -PassThru
+            if (!$p.WaitForExit(210000) -or $p.ExitCode -ne 0) { throw "$file failed $($p.ExitCode)" }
+          }
+          Invoke-Checked (Resolve-Path dist/*Setup.exe).Path '/S'
+          1..2 | ForEach-Object {
+            Invoke-Checked "$dir\WatermarkDetector.exe" '--smoke-test'
+            Start-Sleep 2
+            if (Get-Process python -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq "$dir\resources\engine\python.exe" }) { throw 'Orphan ML process' }
+          }
+          Invoke-Checked "$dir\Uninstall.exe" "/S _?=$dir"
+          if (Test-Path "$dir\resources\engine\python.exe") { throw 'Uninstall failed' }
+          cd dist
+          Get-FileHash *.exe,*.html | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content -Encoding ascii SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-verified
+          compression-level: 0
+          path: |
+            dist/*.exe
+            dist/*.html
+            dist/SHA256SUMS.txt
