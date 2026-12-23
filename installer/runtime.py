@@ -28,6 +28,10 @@ for name in ('DLLs', 'Lib'):
 pip = [sys.executable,'-m','pip','install','--no-compile','--only-binary=:all:','--target',str(out/'packages')]
 subprocess.run(pip+['--index-url','https://download.pytorch.org/whl/cpu','torch==2.8.0+cpu'],check=True)
 subprocess.run(pip+['numpy==2.2.6','onnxruntime==1.22.1','scipy==1.15.3','Pillow==11.3.0'],check=True)
+# C++ development headers and static import libraries are not used at runtime.
+shutil.rmtree(out/'packages/torch/include',ignore_errors=True)
+for f in (out/'packages/torch/lib').glob('*.lib'):
+    f.unlink()
 shutil.copytree(root/'src',out/'src')
 (out/'ml/models').mkdir(parents=True)
 for name in ('app','pipeline','segment','recognize','fbcnn'):

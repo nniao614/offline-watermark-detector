@@ -53,10 +53,10 @@ def windows(archive, engine):
         shutil.copytree(engine, app / 'resources/engine')
         lines = []
         for p in sorted(app.rglob('*'), key=lambda f: (-len(f.parts), str(f))):
-            path = str(p.relative_to(app)).replace('/', chr(92))
+            path = str(p.relative_to(app)).replace('/', chr(92)).replace('$','$$')
             op = 'Delete' if p.is_file() else 'RMDir'
             lines.append(f' {op} "$INSTDIR{chr(92)}{path}"')
-        (stage / 'uninstall.nsh').write_text('\n'.join(lines)+'\n', encoding='utf8')
+        (stage / 'uninstall.nsh').write_text('\n'.join(lines)+'\n', encoding='utf-8-sig')
         shutil.copyfile(ROOT / 'installer/setup.nsi', stage / 'setup.nsi')
         subprocess.run([os.getenv('MAKENSIS', 'makensis'), 'setup.nsi'], cwd=stage, check=True)
         verify_payload(app)

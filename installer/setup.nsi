@@ -1,8 +1,8 @@
-Unicode true
+﻿Unicode true
 RequestExecutionLevel user
 SetCompressor zlib
 Name "明水印检测"
-OutFile "../dist/WatermarkDetector-3.9.0-win-x64-Setup.exe"
+OutFile "..\dist\WatermarkDetector-3.9.0-win-x64-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\WatermarkDetector"
 BrandingText "明水印检测 3.9.0  |  离线版"
 VIProductVersion "3.9.0.0"
@@ -29,7 +29,7 @@ FunctionEnd
 Section
  SetShellVarContext current
  SetOutPath "$INSTDIR"
- File /r "app/*"
+ File /r "app\*.*"
  Delete "$INSTDIR\resources\app\index.html"
  Delete "$INSTDIR\Detector.html"
  WriteUninstaller "$INSTDIR\Uninstall.exe"
